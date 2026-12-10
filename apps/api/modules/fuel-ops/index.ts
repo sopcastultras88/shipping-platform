@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response, Router } from "express";
-import { averagePerDay, bunkerBalance, totalsByFuel, validateConsumption, type ConsumptionRow } from "./logic";
+import { averagePerDay, bunkerBalance, totalsByFuel, validateConsumption, voyageVariance, type ConsumptionRow } from "./logic";
 
 export const manifest = { id: "fuel-ops", name: "Fuel & Emissions", version: "1.0.0", coreApi: "^1", schema: "mod_fuel" };
 
@@ -102,6 +102,27 @@ export function register(router: Router, ctx: ModuleContext): void {
     )).rows[0]);
     await c.withTenant(user.tenantId, async (cl) => cl.query("update mod_fuel.bunker_plan set status = 'received' where id = $1", [body.planId]));
     await c.audit.append({ tenantId: user.tenantId, actorEmail: user.email, action: "fuel.bunkerReceived", entityType: "bunker_plan", entityId: body.planId, payload: { mt: body.receivedMt } });
+    res.status(201).json(row);
+  }));
+
+  router.get("/voyages/:voyageId/variance", wrap(async (req, res, c, user) => {
+    if (!allow(res, user, "fuel.read")) return;
+    const threshold = Number(req.query.threshold ?? 10);
+    const rows = await c.withTenant(user.tenantId, async (cl) => (await cl.query(
+      "select p.fuel_type, p.planned_mt, coalesce(cc.consumed, 0) as consumed_mt from mod_fuel.voyage_plan p left join (select fuel_type, sum(quantity_mt) as consumed from mod_fuel.consumption where voyage_id = $1 group by fuel_type) cc on cc.fuel_type = p.fuel_type where p.voyage_id = $1",
+      [req.params.voyageId]
+    )).rows);
+    res.json({ voyageId: req.params.voyageId, thresholdPct: threshold, ...voyageVariance(rows as any[], threshold) });
+  }));
+
+  router.post("/voyages/:voyageId/plan", wrap(async (req, res, c, user) => {
+    if (!allow(res, user, "fuel.write")) return;
+    const b = req.body ?? {};
+    if (!b.fuelType || !b.plannedMt || Number(b.plannedMt) <= 0) return fail(res, 400, "fuelType and positive plannedMt are required");
+    const row = await c.withTenant(user.tenantId, async (cl) => (await cl.query(
+      "insert into mod_fuel.voyage_plan (tenant_id, voyage_id, fuel_type, planned_mt) values ($1,$2,$3,$4) on conflict (voyage_id, fuel_type) do update set planned_mt = excluded.planned_mt returning fuel_type, planned_mt",
+      [user.tenantId, req.params.voyageId, b.fuelType, b.plannedMt]
+    )).rows[0]);
     res.status(201).json(row);
   }));
 

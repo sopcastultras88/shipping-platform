@@ -7,6 +7,14 @@ interface Detail {
   calls: Array<{ id: string; seq: number; arrived_at?: string; departed_at?: string }>;
   reports: Array<{ id: string; reported_at: string; speed_kn?: number; rob_mt?: number }>;
 }
+interface VoyageVariance {
+  plannedMt: number;
+  consumedMt: number;
+  varianceMt: number;
+  variancePct: number;
+  status: string;
+  byFuel: Array<{ fuel_type: string; plannedMt: number; consumedMt: number; variancePct: number; status: string }>;
+}
 interface FuelReport {
   consumption: { totals: Record<string, number>; averagePerDay: number; records: number };
   bunkering: { planned: number; received: number; difference: number; fulfilled: number };
@@ -16,6 +24,7 @@ const STATUS: Record<string, string> = { planned: "план", in_progress: "в �
 export default function VoyageDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const [d, setD] = useState<Detail | null>(null);
   const [fuel, setFuel] = useState<FuelReport | null>(null);
+  const [variance, setVariance] = useState<VoyageVariance | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -23,6 +32,7 @@ export default function VoyageDetail({ id, onBack }: { id: string; onBack: () =>
     try {
       setD(await api<Detail>("/api/modules/voyage-ops/voyages/" + id));
       setFuel(await api<FuelReport>("/api/modules/fuel-ops/report/" + id));
+      setVariance(await api<VoyageVariance>("/api/modules/fuel-ops/voyages/" + id + "/variance"));
       setError("");
     } catch (e) { setError(String(e)); }
   }, [id]);
@@ -71,6 +81,18 @@ export default function VoyageDetail({ id, onBack }: { id: string; onBack: () =>
           <div className="card"><span className="muted">Бункеровка</span><strong>{fuel.bunkering.received} / {fuel.bunkering.planned} т ({fuel.bunkering.fulfilled}%)</strong></div>
         </div>
       ) : <p className="muted">Нет данных по топливу</p>}
+      <h3>План и факт по топливу</h3>
+      {variance && variance.byFuel.length > 0 ? (
+        <div className="cards">
+          <div className="card"><span className="muted">План</span><strong>{variance.plannedMt} т</strong></div>
+          <div className="card"><span className="muted">Факт</span><strong>{variance.consumedMt} т</strong></div>
+          <div className="card">
+            <span className="muted">Расхождение</span>
+            <strong className={variance.status === "critical" ? "error" : ""}>{variance.varianceMt > 0 ? "+" : ""}{variance.varianceMt} т · {variance.variancePct}%</strong>
+            <span className="muted">{variance.status === "critical" ? "выше порога" : variance.status === "warning" ? "в пределах порога" : "в норме"}</span>
+          </div>
+        </div>
+      ) : <p className="muted">План расхода не задан</p>}
       <h3>Noon reports</h3>
       <table><thead><tr><th>Время</th><th>Скорость, уз</th><th>ROB, т</th></tr></thead><tbody>
         {d.reports.map((r) => <tr key={r.id}><td className="muted">{r.reported_at}</td><td>{r.speed_kn ?? "—"}</td><td>{r.rob_mt ?? "—"}</td></tr>)}

@@ -17,14 +17,32 @@ const allow = (res: Response, user: any, perm: string) => {
 
 // Источники читаются только на чтение и только по текущему тенанту (RLS).
 // Это осознанный компромисс текущего среза: позже источники станут событиями модулей.
-const SOURCES: Record<string, string> = {
-  "docs.expiring": "select d.id, d.title as title, d.expires_on as due_on, 'document' as entity_type from mod_docs.document d where d.status = 'active' and d.expires_on is not null and d.expires_on <= current_date + make_interval(days => $1)",
-  "crm.contract_expiring": "select c.id, c.number as title, c.valid_to as due_on, 'contract' as entity_type from mod_crm.contract c where c.status = 'active' and c.valid_to is not null and c.valid_to <= current_date + make_interval(days => $1)",
-  "finance.invoice_due": "select i.id, i.number as title, i.due_date as due_on, 'invoice' as entity_type from mod_finance.invoice i where i.status = 'issued' and i.due_date is not null and i.due_date <= current_date + make_interval(days => $1)",
-  "crew.document_expiring": "select d.id, d.kind as title, d.expires_on as due_on, 'seafarer_document' as entity_type from mod_crew.document d where d.expires_on <= current_date + make_interval(days => $1)",
-  "charter.statement_draft": "select s.id, 'Расчёт сталийного времени' as title, null::date as due_on, 'statement' as entity_type from mod_charter.statement s where s.status = 'draft'"
+interface Source { sql: string; params?: (rule: { threshold_days: number; threshold_value: number }) => unknown[]; }
+const SOURCES: Record<string, Source> = {
+  "docs.expiring": {
+    sql: "select d.id, d.title as title, d.expires_on as due_on, 'document' as entity_type from mod_docs.document d where d.status = 'active' and d.expires_on is not null and d.expires_on <= current_date + make_interval(days => $1::int)",
+    params: (r) => [r.threshold_days]
+  },
+  "crm.contract_expiring": {
+    sql: "select c.id, c.number as title, c.valid_to as due_on, 'contract' as entity_type from mod_crm.contract c where c.status = 'active' and c.valid_to is not null and c.valid_to <= current_date + make_interval(days => $1::int)",
+    params: (r) => [r.threshold_days]
+  },
+  "finance.invoice_due": {
+    sql: "select i.id, i.number as title, i.due_date as due_on, 'invoice' as entity_type from mod_finance.invoice i where i.status = 'issued' and i.due_date is not null and i.due_date <= current_date + make_interval(days => $1::int)",
+    params: (r) => [r.threshold_days]
+  },
+  "crew.document_expiring": {
+    sql: "select d.id, d.kind as title, d.expires_on as due_on, 'seafarer_document' as entity_type from mod_crew.document d where d.expires_on <= current_date + make_interval(days => $1::int)",
+    params: (r) => [r.threshold_days]
+  },
+  "charter.statement_draft": {
+    sql: "select s.id, 'Расчёт сталийного времени' as title, null::date as due_on, 'statement' as entity_type from mod_charter.statement s where s.status = 'draft'"
+  },
+  "fuel.variance": {
+    sql: "select v.id, v.number || ' · расход топлива выше плана' as title, null::date as due_on, 'voyage' as entity_type, 'план ' || round(pl.planned, 1) || ' т, факт ' || round(cc.consumed, 1) || ' т, расхождение ' || round((cc.consumed / pl.planned - 1) * 100, 1) || '%' as body, case when cc.consumed > pl.planned * (1 + 1.5 * $1::numeric / 100) then 'critical' else 'warning' end as severity from mod_voyage.voyage v join (select voyage_id, sum(planned_mt) as planned from mod_fuel.voyage_plan group by voyage_id) pl on pl.voyage_id = v.id join (select voyage_id, sum(quantity_mt) as consumed from mod_fuel.consumption group by voyage_id) cc on cc.voyage_id = v.id where pl.planned > 0 and cc.consumed > pl.planned * (1 + $1::numeric / 100)",
+    params: (r) => [r.threshold_value]
+  }
 };
-
 export function register(router: Router, ctx: ModuleContext): void {
   const wrap = (h: Handler) => async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -36,21 +54,21 @@ export function register(router: Router, ctx: ModuleContext): void {
 
   async function scan(tenantId: string): Promise<number> {
     return ctx.withTenant(tenantId, async (cl) => {
-      const rules = (await cl.query("select code, threshold_days, enabled from mod_notify.rule where enabled")).rows;
+      const rules = (await cl.query("select code, threshold_days, threshold_value, enabled from mod_notify.rule where enabled")).rows;
       let created = 0;
       for (const rule of rules) {
-        const sql = SOURCES[rule.code];
-        if (!sql) continue;
-        const rows = (await cl.query(sql, rule.code === "charter.statement_draft" ? [] : [Number(rule.threshold_days)])).rows;
+        const src = SOURCES[rule.code];
+        if (!src) continue;
+        const rows = (await cl.query(src.sql, src.params ? src.params({ threshold_days: Number(rule.threshold_days), threshold_value: Number(rule.threshold_value) }) : [])).rows;
         for (const row of rows) {
           const due = toDay(row.due_on);
-          const severity = severityFor(due ? daysLeft(due) : null);
+          const severity = row.severity ?? severityFor(due ? daysLeft(due) : null);
           const key = dedupeKey(rule.code, row.entity_type, String(row.id), due);
           const inserted = await cl.query(
-            "insert into mod_notify.alert (tenant_id, rule_code, dedupe_key, entity_type, entity_id, title, severity, due_on) values ($1,$2,$3,$4,$5,$6,$7,$8) on conflict (tenant_id, dedupe_key) do nothing returning id",
-            [tenantId, rule.code, key, row.entity_type, row.id, String(row.title), severity, due]
+            "insert into mod_notify.alert (tenant_id, rule_code, dedupe_key, entity_type, entity_id, title, body, severity, due_on) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict (tenant_id, dedupe_key) do update set severity = excluded.severity, body = excluded.body, updated_at = now() where mod_notify.alert.status = 'open' returning (xmax = 0) as is_new",
+            [tenantId, rule.code, key, row.entity_type, row.id, String(row.title), row.body ?? null, severity, due]
           );
-          created += inserted.rowCount;
+          created += inserted.rows.filter((r: any) => r.is_new).length;
         }
       }
       return created;

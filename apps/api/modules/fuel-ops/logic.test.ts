@@ -34,3 +34,32 @@ describe("топливные расчёты", () => {
     expect(validateConsumption({ day: "2026-12-01", quantityMt: -1, fuelType: "MGO" })).toContain("quantity must be non-negative");
   });
 });
+import { varianceStatus, voyageVariance } from "./logic";
+
+describe("расхождение план-факт по топливу", () => {
+  it("превышение сверх порога — критично", () => expect(varianceStatus(18)).toBe("critical"));
+  it("небольшое превышение — внимание", () => expect(varianceStatus(5)).toBe("warning"));
+  it("экономия — норма", () => expect(varianceStatus(-4)).toBe("ok"));
+  it("итоги и процент считаются", () => {
+    const v = voyageVariance([{ fuel_type: "VLSFO", planned_mt: 22, consumed_mt: 26 }]);
+    expect(v.plannedMt).toBe(22);
+    expect(v.consumedMt).toBe(26);
+    expect(v.varianceMt).toBe(4);
+    expect(v.variancePct).toBe(18.2);
+    expect(v.status).toBe("critical");
+  });
+  it("разбивка по видам топлива", () => {
+    const v = voyageVariance([
+      { fuel_type: "VLSFO", planned_mt: 20, consumed_mt: 21 },
+      { fuel_type: "MGO", planned_mt: 5, consumed_mt: 9 }
+    ], 10);
+    expect(v.byFuel).toHaveLength(2);
+    expect(v.byFuel[0].status).toBe("warning");
+    expect(v.byFuel[1].status).toBe("critical");
+  });
+  it("без плана процент не делится на ноль", () => {
+    const v = voyageVariance([{ fuel_type: "MGO", planned_mt: 0, consumed_mt: 3 }]);
+    expect(v.variancePct).toBe(0);
+    expect(v.status).toBe("ok");
+  });
+});

@@ -1,0 +1,22 @@
+{
+  "id": "finance",
+  "name": "Finance Bridge",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_finance",
+  "permissions": [
+    "finance.read",
+    "finance.write",
+    "finance.approve"
+  ],
+  "events": {
+    "published": [
+      "cost.approved",
+      "invoice.paid"
+    ],
+    "consumed": [
+      "voyage.closed",
+      "statement.approved"
+    ]
+  }
+}

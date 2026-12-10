@@ -41,8 +41,8 @@ export function register(router: Router, ctx: ModuleContext): void {
     if (missing.length) return fail(res, 400, "missing: " + missing.join(", "));
     if (b.kind !== "voyage" && b.kind !== "time") return fail(res, 400, "kind must be voyage or time");
     const row = await c.withTenant(user.tenantId, async (cl) => (await cl.query(
-      "insert into mod_charter.charter_party (tenant_id, vessel_id, counterparty_id, fixture_no, kind, rate, currency, laytime_hours, demurrage_per_day, despatch_per_day) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id, fixture_no, status",
-      [user.tenantId, b.vesselId, b.counterpartyId, b.fixtureNo, b.kind, b.rate, b.currency, b.laytimeHours, b.demurragePerDay ?? 0, b.despatchPerDay ?? 0]
+      "insert into mod_charter.charter_party (tenant_id, vessel_id, counterparty_id, voyage_id, fixture_no, kind, rate, currency, laytime_hours, demurrage_per_day, despatch_per_day) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id, fixture_no, status",
+      [user.tenantId, b.vesselId, b.counterpartyId, b.voyageId ?? null, b.fixtureNo, b.kind, b.rate, b.currency, b.laytimeHours, b.demurragePerDay ?? 0, b.despatchPerDay ?? 0]
     )).rows[0]);
     await c.audit.append({ tenantId: user.tenantId, actorEmail: user.email, action: "fixture.created", entityType: "charter_party", entityId: row.id, payload: { fixtureNo: b.fixtureNo } });
     res.status(201).json(row);

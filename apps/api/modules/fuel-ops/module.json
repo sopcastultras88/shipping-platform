@@ -1,0 +1,20 @@
+{
+  "id": "fuel-ops",
+  "name": "Fuel & Emissions",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_fuel",
+  "permissions": [
+    "fuel.read",
+    "fuel.write"
+  ],
+  "events": {
+    "published": [
+      "fuel.consumptionRecorded",
+      "fuel.bunkerReceived"
+    ],
+    "consumed": [
+      "voyage.closed"
+    ]
+  }
+}

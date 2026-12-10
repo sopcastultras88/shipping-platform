@@ -10,6 +10,7 @@ import Hse from "./pages/Hse";
 import Crew from "./pages/Crew";
 import Chartering from "./pages/Chartering";
 import Finance from "./pages/Finance";
+import Docs from "./pages/Docs";
 import "./styles.css";
 
 const DEMO = [
@@ -59,6 +60,7 @@ export default function App() {
           <a href="#/crew" className={route.startsWith("/crew") ? "active" : ""}>Экипаж</a>
           <a href="#/charter" className={route.startsWith("/charter") ? "active" : ""}>Чартеринг</a>
           <a href="#/finance" className={route.startsWith("/finance") ? "active" : ""}>Финансы</a>
+          <a href="#/docs" className={route.startsWith("/docs") ? "active" : ""}>Документы</a>
           <a href="#/hse" className={route.startsWith("/hse") ? "active" : ""}>HSE</a>
           <a href="#/analytics" className={route.startsWith("/analytics") ? "active" : ""}>Аналитика</a>
         </nav>
@@ -76,6 +78,7 @@ export default function App() {
         {route === "/crew" && <Crew />}
         {route === "/charter" && <Chartering />}
         {route === "/finance" && <Finance />}
+        {route === "/docs" && <Docs />}
         {route === "/hse" && <Hse />}
         {route === "/analytics" && <Analytics />}
       </main>

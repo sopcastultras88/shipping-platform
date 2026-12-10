@@ -5,6 +5,7 @@ import path from "node:path";
 import { Router, json, type NextFunction, type Request, type Response } from "express";
 import { adminPool, appPool, withTenant } from "../db";
 import { AuditService } from "../audit.service";
+import { storageFromEnv } from "../storage/storage";
 import { AuthService } from "../auth.service";
 import { ModuleRegistryService } from "./registry.service";
 import { validateManifest, type ModuleDefinition } from "./manifest";
@@ -62,12 +63,13 @@ export class ModuleLoaderService {
         withTenant,
         query: (sql: string, params?: unknown[]) => appPool.query(sql, params as never),
         audit: this.audit,
+        storage: storageFromEnv(),
         resolveUser: (tenantCode: string, email: string) => this.auth.resolve(tenantCode, email)
       };
       definition.register(router, ctx as never);
 
       const moduleId = manifest.id;
-      app.use("/api/modules/" + moduleId, json());
+      app.use("/api/modules/" + moduleId, json({ limit: "8mb" }));
       app.use("/api/modules/" + moduleId, async (req: Request, res: Response, next: NextFunction) => {
         try {
           const code = String(req.headers["x-tenant-code"] ?? "demo");

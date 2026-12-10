@@ -1,0 +1,21 @@
+{
+  "id": "docs",
+  "name": "Documents",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_docs",
+  "permissions": [
+    "docs.read",
+    "docs.write",
+    "docs.approve"
+  ],
+  "events": {
+    "published": [
+      "document.uploaded",
+      "document.expiring"
+    ],
+    "consumed": [
+      "vessel.updated"
+    ]
+  }
+}

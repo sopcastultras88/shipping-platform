@@ -1,4 +1,4 @@
-export interface Session { tenantCode: string; email: string; name: string; }
+export interface Session { tenantCode: string; email: string; name: string; permissions?: string[]; }
 const KEY = "shipping.session";
 export function getSession(): Session | null {
   const raw = localStorage.getItem(KEY);

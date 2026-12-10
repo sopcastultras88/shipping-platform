@@ -17,15 +17,40 @@ import Notifications from "./pages/Notifications";
 import "./styles.css";
 
 const DEMO = [
-  { email: "admin@demo.shipping", name: "Админ Демо", role: "администратор" },
-  { email: "ops@demo.shipping", name: "Оператор Демо", role: "оператор рейсов" },
-  { email: "captain@demo.shipping", name: "Капитан Демо", role: "капитан" }
+  { email: "director@demo.shipping", name: "Директор Демо", role: "смотрит всё, утверждает" },
+  { email: "finance@demo.shipping", name: "Бухгалтер Демо", role: "деньги и экипаж" },
+  { email: "mechanic@demo.shipping", name: "Механик Демо", role: "техэксплуатация и снабжение" },
+  { email: "hse@demo.shipping", name: "Безопасник Демо", role: "охрана труда и инциденты" },
+  { email: "captain@demo.shipping", name: "Капитан Демо", role: "рейс и суточные отчёты" },
+  { email: "admin@demo.shipping", name: "Админ Демо", role: "полный доступ" }
+];
+
+const NAV = [
+  { path: "/voyages", label: "Рейсы", perm: "voyage.read" },
+  { path: "/vessels", label: "Флот", perm: "masterdata.read" },
+  { path: "/fleet", label: "Техэксплуатация", perm: "fleet.read" },
+  { path: "/procurement", label: "Снабжение", perm: "proc.read" },
+  { path: "/crew", label: "Экипаж", perm: "crew.read" },
+  { path: "/charter", label: "Чартеринг", perm: "charter.read" },
+  { path: "/finance", label: "Финансы", perm: "finance.read" },
+  { path: "/docs", label: "Документы", perm: "docs.read" },
+  { path: "/port", label: "Порт", perm: "port.read" },
+  { path: "/clients", label: "Клиенты", perm: "crm.read" },
+  { path: "/alerts", label: "Уведомления", perm: "notify.read" },
+  { path: "/hse", label: "HSE", perm: "hse.read" },
+  { path: "/analytics", label: "Аналитика", perm: "analytics.read" }
 ];
 
 export default function App() {
   const [session, setS] = useState<Session | null>(getSession());
   const [route, setRoute] = useState<string>(location.hash.replace("#", "") || "/voyages");
   useEffect(() => {
+    const existing = getSession();
+    if (existing && (!existing.permissions || existing.permissions.length === 0)) {
+      api<{ fullName: string; permissions: string[] }>("/api/core/me", { headers: { "x-tenant-code": existing.tenantCode, "x-user-email": existing.email } })
+        .then((me) => { const upd: Session = { ...existing, name: me.fullName, permissions: me.permissions }; setSession(upd); setS(upd); })
+        .catch(() => undefined);
+    }
     const preselect = new URLSearchParams(location.search).get("as");
     if (preselect && !getSession()) {
       const s: Session = { tenantCode: new URLSearchParams(location.search).get("tenant") ?? "demo", email: preselect, name: preselect };
@@ -37,9 +62,10 @@ export default function App() {
   }, []);
   const go = (p: string) => { location.hash = p; };
   async function login(email: string) {
-    const me = await api<{ fullName: string }>("/api/core/me", { headers: { "x-tenant-code": "demo", "x-user-email": email } });
-    const s: Session = { tenantCode: "demo", email, name: me.fullName };
-    setSession(s); setS(s); go("/voyages");
+    const me = await api<{ fullName: string; permissions: string[] }>("/api/core/me", { headers: { "x-tenant-code": "demo", "x-user-email": email } });
+    const s: Session = { tenantCode: "demo", email, name: me.fullName, permissions: me.permissions };
+    setSession(s); setS(s);
+    go(me.permissions.includes("voyage.read") ? "/voyages" : "/alerts");
   }
   if (!session) {
     return (
@@ -61,19 +87,9 @@ export default function App() {
       <header className="top">
         <div className="brand" onClick={() => go("/voyages")}>Shipping Platform</div>
         <nav>
-          <a href="#/voyages" className={route.startsWith("/voyages") ? "active" : ""}>Рейсы</a>
-          <a href="#/vessels" className={route.startsWith("/vessels") ? "active" : ""}>Флот</a>
-          <a href="#/fleet" className={route.startsWith("/fleet") ? "active" : ""}>Техэксплуатация</a>
-          <a href="#/procurement" className={route.startsWith("/procurement") ? "active" : ""}>Снабжение</a>
-          <a href="#/crew" className={route.startsWith("/crew") ? "active" : ""}>Экипаж</a>
-          <a href="#/charter" className={route.startsWith("/charter") ? "active" : ""}>Чартеринг</a>
-          <a href="#/finance" className={route.startsWith("/finance") ? "active" : ""}>Финансы</a>
-          <a href="#/docs" className={route.startsWith("/docs") ? "active" : ""}>Документы</a>
-          <a href="#/port" className={route.startsWith("/port") ? "active" : ""}>Порт</a>
-          <a href="#/clients" className={route.startsWith("/clients") ? "active" : ""}>Клиенты</a>
-          <a href="#/alerts" className={route.startsWith("/alerts") ? "active" : ""}>Уведомления</a>
-          <a href="#/hse" className={route.startsWith("/hse") ? "active" : ""}>HSE</a>
-          <a href="#/analytics" className={route.startsWith("/analytics") ? "active" : ""}>Аналитика</a>
+          {NAV.filter((n) => !session.permissions || session.permissions.includes(n.perm)).map((n) => (
+            <a key={n.path} href={"#" + n.path} className={route.startsWith(n.path) ? "active" : ""}>{n.label}</a>
+          ))}
         </nav>
         <div className="who">
           <span>{session.name}</span>

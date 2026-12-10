@@ -1,0 +1,21 @@
+{
+  "id": "fleet",
+  "name": "Fleet & Technical",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_fleet",
+  "permissions": [
+    "fleet.read",
+    "fleet.write",
+    "fleet.approve"
+  ],
+  "events": {
+    "published": [
+      "workOrder.closed",
+      "certificate.expiring"
+    ],
+    "consumed": [
+      "defect.created"
+    ]
+  }
+}

@@ -41,8 +41,13 @@ describe.skipIf(!enabled)("core: изоляция арендаторов и ау
     const first = await audit.append({ tenantId: TENANT_A, actorEmail: "admin@demo.shipping", action: "test.first", entityType: "test" });
     const second = await audit.append({ tenantId: TENANT_A, actorEmail: "admin@demo.shipping", action: "test.second", entityType: "test" });
     expect(second.hash).not.toBe(first.hash);
-    const row = await withTenant(TENANT_A, async (c) => (await c.query("select prev_hash from core.audit_event where id = $1", [second.id])).rows[0]);
-    expect(row.prev_hash).toBe(first.hash);
+    // Цепочка проверяется относительно фактически предыдущей записи:
+    // параллельные тесты могут вставлять свои события между нашими.
+    const row = await withTenant(TENANT_A, async (c) => (await c.query(
+      "select prev_hash, (select hash from core.audit_event where id < $1 order by id desc limit 1) as expected from core.audit_event where id = $2",
+      [second.id, second.id]
+    )).rows[0]);
+    expect(row.prev_hash).toBe(row.expected);
   });
 
   it("роль администратора получает право чтения аудита", async () => {

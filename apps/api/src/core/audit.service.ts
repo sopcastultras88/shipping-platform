@@ -19,6 +19,9 @@ function canonical(value: Record<string, unknown>): string {
 export class AuditService {
   async append(input: AuditInput): Promise<{ id: string; hash: string }> {
     return withTenant(input.tenantId, async (client) => {
+      // Цепочка должна оставаться линейной при параллельных записях:
+      // блокировка по тенанту сериализует вычисление предыдущего хеша.
+      await client.query("select pg_advisory_xact_lock(hashtext($1))", [input.tenantId]);
       const prev = await client.query("select hash from core.audit_event order by id desc limit 1");
       const prevHash: string | null = prev.rows[0]?.hash ?? null;
       const payload = input.payload ?? {};

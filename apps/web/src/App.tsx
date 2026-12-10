@@ -3,6 +3,7 @@ import { api, getSession, setSession, type Session } from "./api";
 import Voyages from "./pages/Voyages";
 import VoyageDetail from "./pages/VoyageDetail";
 import Vessels from "./pages/Vessels";
+import Analytics from "./pages/Analytics";
 import "./styles.css";
 
 const DEMO = [
@@ -47,6 +48,7 @@ export default function App() {
         <nav>
           <a href="#/voyages" className={route.startsWith("/voyages") ? "active" : ""}>Рейсы</a>
           <a href="#/vessels" className={route.startsWith("/vessels") ? "active" : ""}>Флот</a>
+          <a href="#/analytics" className={route.startsWith("/analytics") ? "active" : ""}>Аналитика</a>
         </nav>
         <div className="who">
           <span>{session.name}</span>
@@ -57,6 +59,7 @@ export default function App() {
         {isVoyage && <VoyageDetail id={parts[2]} onBack={() => go("/voyages")} />}
         {route === "/voyages" && <Voyages onOpen={(id) => go("/voyages/" + id)} />}
         {route === "/vessels" && <Vessels />}
+        {route === "/analytics" && <Analytics />}
       </main>
     </div>
   );

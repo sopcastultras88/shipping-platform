@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, getSession } from "../api";
+import { api, apiUrl, getSession } from "../api";
 
 interface Doc { id: string; title: string; kind: string; entity_type: string; expires_on?: string; status: string; versions: number; expiry: string; }
 interface Version { id: string; version: number; filename: string; content_type: string; size_bytes: number; sha256: string; uploaded_by: string; }
@@ -51,7 +51,7 @@ export default function Docs() {
 
   async function download(docId: string, v: Version) {
     const s = getSession();
-    const res = await fetch(`/api/modules/docs/documents/${docId}/versions/${v.id}`, {
+    const res = await fetch(apiUrl(`/api/modules/docs/documents/${docId}/versions/${v.id}`), {
       headers: s ? { "x-tenant-code": s.tenantCode, "x-user-email": s.email } : {}
     });
     const blob = await res.blob();

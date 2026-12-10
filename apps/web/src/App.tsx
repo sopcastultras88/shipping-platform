@@ -55,6 +55,9 @@ export default function App() {
     if (preselect && !getSession()) {
       const s: Session = { tenantCode: new URLSearchParams(location.search).get("tenant") ?? "demo", email: preselect, name: preselect };
       setSession(s); setS(s);
+      api<{ fullName: string; permissions: string[] }>("/api/core/me", { headers: { "x-tenant-code": s.tenantCode, "x-user-email": s.email } })
+        .then((me) => { const upd: Session = { ...s, name: me.fullName, permissions: me.permissions }; setSession(upd); setS(upd); })
+        .catch(() => undefined);
     }
     const on = () => setRoute(location.hash.replace("#", "") || "/voyages");
     window.addEventListener("hashchange", on);

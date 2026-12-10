@@ -1,0 +1,9 @@
+{
+  "id": "example",
+  "name": "Example Module",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_example",
+  "permissions": ["example.read"],
+  "events": { "published": ["example.pinged"], "consumed": ["vessel.updated"] }
+}

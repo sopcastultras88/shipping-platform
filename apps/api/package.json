@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.modules.json && node scripts/copy-assets.mjs",
     "start": "node dist/main.js",
     "dev": "node --watch -r ts-node/register src/main.ts",
     "typecheck": "tsc --noEmit",

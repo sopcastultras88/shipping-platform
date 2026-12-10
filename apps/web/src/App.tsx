@@ -4,6 +4,7 @@ import Voyages from "./pages/Voyages";
 import VoyageDetail from "./pages/VoyageDetail";
 import Vessels from "./pages/Vessels";
 import Analytics from "./pages/Analytics";
+import Procurement from "./pages/Procurement";
 import "./styles.css";
 
 const DEMO = [
@@ -48,6 +49,7 @@ export default function App() {
         <nav>
           <a href="#/voyages" className={route.startsWith("/voyages") ? "active" : ""}>Рейсы</a>
           <a href="#/vessels" className={route.startsWith("/vessels") ? "active" : ""}>Флот</a>
+          <a href="#/procurement" className={route.startsWith("/procurement") ? "active" : ""}>Снабжение</a>
           <a href="#/analytics" className={route.startsWith("/analytics") ? "active" : ""}>Аналитика</a>
         </nav>
         <div className="who">
@@ -59,6 +61,7 @@ export default function App() {
         {isVoyage && <VoyageDetail id={parts[2]} onBack={() => go("/voyages")} />}
         {route === "/voyages" && <Voyages onOpen={(id) => go("/voyages/" + id)} />}
         {route === "/vessels" && <Vessels />}
+        {route === "/procurement" && <Procurement />}
         {route === "/analytics" && <Analytics />}
       </main>
     </div>

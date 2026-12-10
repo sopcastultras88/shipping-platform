@@ -1,0 +1,22 @@
+{
+  "id": "procurement",
+  "name": "Procurement & Supply",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_proc",
+  "permissions": [
+    "proc.read",
+    "proc.write",
+    "proc.approve"
+  ],
+  "events": {
+    "published": [
+      "requisition.submitted",
+      "requisition.approved",
+      "order.received"
+    ],
+    "consumed": [
+      "vessel.updated"
+    ]
+  }
+}

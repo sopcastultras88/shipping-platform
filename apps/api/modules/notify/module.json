@@ -1,0 +1,22 @@
+{
+  "id": "notify",
+  "name": "Notifications",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_notify",
+  "permissions": [
+    "notify.read",
+    "notify.write",
+    "notify.approve"
+  ],
+  "events": {
+    "published": [
+      "alert.raised",
+      "alert.closed"
+    ],
+    "consumed": [
+      "document.uploaded",
+      "invoice.paid"
+    ]
+  }
+}

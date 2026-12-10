@@ -1,0 +1,22 @@
+{
+  "id": "port",
+  "name": "Port & Terminal",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_port",
+  "permissions": [
+    "port.read",
+    "port.write",
+    "port.approve"
+  ],
+  "events": {
+    "published": [
+      "berth.assigned",
+      "cargo.completed"
+    ],
+    "consumed": [
+      "voyage.created",
+      "statement.approved"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "charter",
+  "name": "Chartering",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_charter",
+  "permissions": [
+    "charter.read",
+    "charter.write",
+    "charter.approve"
+  ],
+  "events": {
+    "published": [
+      "fixture.created",
+      "statement.approved"
+    ],
+    "consumed": [
+      "portCall.completed"
+    ]
+  }
+}

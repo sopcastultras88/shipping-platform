@@ -1,0 +1,21 @@
+{
+  "id": "crew",
+  "name": "Crewing",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_crew",
+  "permissions": [
+    "crew.read",
+    "crew.write",
+    "crew.approve"
+  ],
+  "events": {
+    "published": [
+      "rotation.planned",
+      "document.expiring"
+    ],
+    "consumed": [
+      "vessel.updated"
+    ]
+  }
+}

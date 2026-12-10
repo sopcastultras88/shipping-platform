@@ -10,7 +10,7 @@ export interface ModuleManifest {
 
 export interface ModuleDefinition {
   manifest: ModuleManifest;
-  register: (router: import("express").Router) => void;
+  register: (router: import("express").Router, ctx?: unknown) => void;
 }
 
 export function validateManifest(raw: unknown, expectedId?: string): ModuleManifest {

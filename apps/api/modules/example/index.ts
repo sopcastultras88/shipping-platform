@@ -8,7 +8,7 @@ export const manifest = {
   schema: "mod_example"
 };
 
-export function register(router: Router): void {
+export function register(router: Router, _ctx?: unknown): void {
   router.get("/ping", (_req, res) => {
     res.json({ module: manifest.id, version: manifest.version, at: new Date().toISOString() });
   });

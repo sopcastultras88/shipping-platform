@@ -1,0 +1,9 @@
+{
+  "id": "voyage-ops",
+  "name": "Voyage Operations",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_voyage",
+  "permissions": ["voyage.read", "voyage.write", "voyage.approve"],
+  "events": { "published": ["voyage.created", "voyage.closed"], "consumed": ["vessel.updated"] }
+}

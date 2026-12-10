@@ -2,8 +2,10 @@ import { Injectable, Logger, type INestApplication } from "@nestjs/common";
 import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { Router, type NextFunction, type Request, type Response } from "express";
-import { adminPool } from "../db";
+import { Router, json, type NextFunction, type Request, type Response } from "express";
+import { adminPool, appPool, withTenant } from "../db";
+import { AuditService } from "../audit.service";
+import { AuthService } from "../auth.service";
 import { ModuleRegistryService } from "./registry.service";
 import { validateManifest, type ModuleDefinition } from "./manifest";
 
@@ -14,7 +16,11 @@ export class ModuleLoaderService {
   private readonly logger = new Logger(ModuleLoaderService.name);
   private readonly tenants = new Map<string, string>();
 
-  constructor(private readonly registry: ModuleRegistryService) {}
+  constructor(
+    private readonly registry: ModuleRegistryService,
+    private readonly audit: AuditService,
+    private readonly auth: AuthService
+  ) {}
 
   private modulesDir(): string {
     return process.env.MODULES_DIR ?? path.resolve(__dirname, "..", "..", "modules");
@@ -52,9 +58,16 @@ export class ModuleLoaderService {
 
       const definition = requireCjs(path.join(moduleDir, "index.js")) as ModuleDefinition;
       const router = Router();
-      definition.register(router);
+      const ctx = {
+        withTenant,
+        query: (sql: string, params?: unknown[]) => appPool.query(sql, params as never),
+        audit: this.audit,
+        resolveUser: (tenantCode: string, email: string) => this.auth.resolve(tenantCode, email)
+      };
+      definition.register(router, ctx as never);
 
       const moduleId = manifest.id;
+      app.use("/api/modules/" + moduleId, json());
       app.use("/api/modules/" + moduleId, async (req: Request, res: Response, next: NextFunction) => {
         try {
           const code = String(req.headers["x-tenant-code"] ?? "demo");
@@ -63,6 +76,7 @@ export class ModuleLoaderService {
             res.status(403).json({ error: "module is not active for this tenant" });
             return;
           }
+          (req.headers as Record<string, string>)["x-tenant-id"] = tenantId;
           next();
         } catch (err) {
           next(err);

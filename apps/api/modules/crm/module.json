@@ -1,0 +1,21 @@
+{
+  "id": "crm",
+  "name": "CRM",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_crm",
+  "permissions": [
+    "crm.read",
+    "crm.write",
+    "crm.approve"
+  ],
+  "events": {
+    "published": [
+      "contract.signed",
+      "quote.accepted"
+    ],
+    "consumed": [
+      "invoice.paid"
+    ]
+  }
+}

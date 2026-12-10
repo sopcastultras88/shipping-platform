@@ -1,0 +1,20 @@
+{
+  "name": "shipping-platform",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "deps:check": "depcruise apps/api/src --config .dependency-cruiser.js",
+    "dev:api": "npm run dev -w @shipping/api",
+    "dev:web": "npm run dev -w @shipping/web"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "^16.6.0"
+  }
+}

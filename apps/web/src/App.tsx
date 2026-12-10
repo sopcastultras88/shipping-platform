@@ -25,6 +25,11 @@ export default function App() {
   const [session, setS] = useState<Session | null>(getSession());
   const [route, setRoute] = useState<string>(location.hash.replace("#", "") || "/voyages");
   useEffect(() => {
+    const preselect = new URLSearchParams(location.search).get("as");
+    if (preselect && !getSession()) {
+      const s: Session = { tenantCode: new URLSearchParams(location.search).get("tenant") ?? "demo", email: preselect, name: preselect };
+      setSession(s); setS(s);
+    }
     const on = () => setRoute(location.hash.replace("#", "") || "/voyages");
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);

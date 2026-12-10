@@ -1,0 +1,22 @@
+{
+  "id": "hse",
+  "name": "HSE / ISM",
+  "version": "1.0.0",
+  "coreApi": "^1",
+  "schema": "mod_hse",
+  "permissions": [
+    "hse.read",
+    "hse.write",
+    "hse.approve"
+  ],
+  "events": {
+    "published": [
+      "incident.reported",
+      "incident.closed",
+      "capa.overdue"
+    ],
+    "consumed": [
+      "workOrder.closed"
+    ]
+  }
+}

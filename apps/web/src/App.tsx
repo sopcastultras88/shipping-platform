@@ -1,27 +1,63 @@
 import { useEffect, useState } from "react";
-import type { HealthPayload } from "@shipping/contracts";
+import { api, getSession, setSession, type Session } from "./api";
+import Voyages from "./pages/Voyages";
+import VoyageDetail from "./pages/VoyageDetail";
+import Vessels from "./pages/Vessels";
+import "./styles.css";
+
+const DEMO = [
+  { email: "admin@demo.shipping", name: "Админ Демо", role: "администратор" },
+  { email: "ops@demo.shipping", name: "Оператор Демо", role: "оператор рейсов" },
+  { email: "captain@demo.shipping", name: "Капитан Демо", role: "капитан" }
+];
 
 export default function App() {
-  const [health, setHealth] = useState<HealthPayload | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
+  const [session, setS] = useState<Session | null>(getSession());
+  const [route, setRoute] = useState<string>(location.hash.replace("#", "") || "/voyages");
   useEffect(() => {
-    fetch("/api/health")
-      .then((r) => r.json())
-      .then(setHealth)
-      .catch((e) => setError(String(e)));
+    const on = () => setRoute(location.hash.replace("#", "") || "/voyages");
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
   }, []);
-
+  const go = (p: string) => { location.hash = p; };
+  async function login(email: string) {
+    const me = await api<{ fullName: string }>("/api/core/me", { headers: { "x-tenant-code": "demo", "x-user-email": email } });
+    const s: Session = { tenantCode: "demo", email, name: me.fullName };
+    setSession(s); setS(s); go("/voyages");
+  }
+  if (!session) {
+    return (
+      <main className="login">
+        <h1>Shipping Platform</h1>
+        <p className="muted">Демонстрационный вход, пароль не требуется.</p>
+        {DEMO.map((u) => (
+          <button key={u.email} className="card user" onClick={() => login(u.email)}>
+            <strong>{u.name}</strong><span className="muted">{u.role} · {u.email}</span>
+          </button>
+        ))}
+      </main>
+    );
+  }
+  const parts = route.split("/");
+  const isVoyage = route.startsWith("/voyages/") && parts.length === 3;
   return (
-    <main>
-      <h1>Shipping Platform</h1>
-      <p>Скелет платформы: ядро, модули и бортовой офлайн-канал.</p>
-      <section>
-        <h2>Состояние API</h2>
-        {error && <p className="fail">Нет связи с API: {error}</p>}
-        {!error && !health && <p>Проверка…</p>}
-        {health && <pre>{JSON.stringify(health, null, 2)}</pre>}
-      </section>
-    </main>
+    <div className="shell">
+      <header className="top">
+        <div className="brand" onClick={() => go("/voyages")}>Shipping Platform</div>
+        <nav>
+          <a href="#/voyages" className={route.startsWith("/voyages") ? "active" : ""}>Рейсы</a>
+          <a href="#/vessels" className={route.startsWith("/vessels") ? "active" : ""}>Флот</a>
+        </nav>
+        <div className="who">
+          <span>{session.name}</span>
+          <button className="link" onClick={() => { setSession(null); setS(null); }}>Выйти</button>
+        </div>
+      </header>
+      <main className="page">
+        {isVoyage && <VoyageDetail id={parts[2]} onBack={() => go("/voyages")} />}
+        {route === "/voyages" && <Voyages onOpen={(id) => go("/voyages/" + id)} />}
+        {route === "/vessels" && <Vessels />}
+      </main>
+    </div>
   );
 }

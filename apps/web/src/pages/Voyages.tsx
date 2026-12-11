@@ -15,7 +15,7 @@ export default function Voyages({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <section>
       <div className="row between">
-        <h2>Рейсы</h2>
+        <div className="row between"><h2>Рейсы</h2><button className="primary" onClick={() => (location.hash = "/voyages/new")}>Новый рейс</button></div>
         <div className="filters">
           {["all","planned","in_progress","completed"].map((s) => (
             <button key={s} className={filter === s ? "chip on" : "chip"} onClick={() => setFilter(s)}>{s === "all" ? "все" : STATUS[s]}</button>

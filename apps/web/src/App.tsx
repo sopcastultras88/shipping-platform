@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, getSession, setSession, type Session } from "./api";
 import Voyages from "./pages/Voyages";
+import VoyageNew from "./pages/VoyageNew";
 import VoyageDetail from "./pages/VoyageDetail";
 import Vessels from "./pages/Vessels";
 import Analytics from "./pages/Analytics";
@@ -84,7 +85,7 @@ export default function App() {
     );
   }
   const parts = route.split("/");
-  const isVoyage = route.startsWith("/voyages/") && parts.length === 3;
+  const isVoyage = route.startsWith("/voyages/") && parts.length === 3 && parts[2] !== "new";
   return (
     <div className="shell">
       <header className="top">
@@ -102,6 +103,7 @@ export default function App() {
       <main className="page">
         {isVoyage && <VoyageDetail id={parts[2]} onBack={() => go("/voyages")} />}
         {route === "/voyages" && <Voyages onOpen={(id) => go("/voyages/" + id)} />}
+        {route === "/voyages/new" && <VoyageNew onDone={(id) => go("/voyages/" + id)} />}
         {route === "/vessels" && <Vessels />}
         {route === "/fleet" && <FleetTech />}
         {route === "/procurement" && <Procurement />}

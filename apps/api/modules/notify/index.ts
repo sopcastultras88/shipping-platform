@@ -41,6 +41,10 @@ const SOURCES: Record<string, Source> = {
   "fuel.variance": {
     sql: "select v.id, v.number || ' · расход топлива выше плана' as title, null::date as due_on, 'voyage' as entity_type, 'план ' || round(pl.planned, 1) || ' т, факт ' || round(cc.consumed, 1) || ' т, расхождение ' || round((cc.consumed / pl.planned - 1) * 100, 1) || '%' as body, case when cc.consumed > pl.planned * (1 + 1.5 * $1::numeric / 100) then 'critical' else 'warning' end as severity from mod_voyage.voyage v join (select voyage_id, sum(planned_mt) as planned from mod_fuel.voyage_plan group by voyage_id) pl on pl.voyage_id = v.id join (select voyage_id, sum(quantity_mt) as consumed from mod_fuel.consumption group by voyage_id) cc on cc.voyage_id = v.id where pl.planned > 0 and cc.consumed > pl.planned * (1 + $1::numeric / 100)",
     params: (r) => [r.threshold_value]
+  },
+  "finance.cost_variance": {
+    sql: "select v.id, v.number || ' · затраты выше сметы' as title, null::date as due_on, 'voyage' as entity_type, 'план ' || round(pl.planned, 0) || ', факт ' || round(ac.actual, 0) || ', превышение ' || round((ac.actual / pl.planned - 1) * 100, 1) || '%' as body, case when ac.actual > pl.planned * (1 + 1.5 * $1::numeric / 100) then 'critical' else 'warning' end as severity from mod_voyage.voyage v join (select voyage_id, sum(amount * fx_rate) as planned from mod_finance.voyage_cost where is_planned group by voyage_id) pl on pl.voyage_id = v.id join (select voyage_id, sum(amount * fx_rate) as actual from mod_finance.voyage_cost where not is_planned and status = 'approved' group by voyage_id) ac on ac.voyage_id = v.id where pl.planned > 0 and ac.actual > pl.planned * (1 + $1::numeric / 100)",
+    params: (r) => [r.threshold_value]
   }
 };
 export function register(router: Router, ctx: ModuleContext): void {

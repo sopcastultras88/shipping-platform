@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response, Router } from "express";
-import { margin, outstanding, tce, toBase, validateCost, voyageDays } from "./logic";
+import { costVariance, margin, outstanding, tce, toBase, validateCost, voyageDays } from "./logic";
 
 export const manifest = { id: "finance", name: "Finance Bridge", version: "1.0.0", coreApi: "^1", schema: "mod_finance" };
 
@@ -47,6 +47,21 @@ export function register(router: Router, ctx: ModuleContext): void {
       return acc + v;
     }, 0);
     res.json({ voyageId: req.params.id, days, revenue: Math.round(revenue * 100) / 100, costs: Math.round(costsTotal * 100) / 100, byCategory, margin: margin(revenue, costsTotal), tce: tce(revenue, costsTotal, days) });
+  }));
+
+  router.get("/voyages/:id/variance", wrap(async (req, res, c, user) => {
+    if (!allow(res, user, "finance.read")) return;
+    const threshold = Number(req.query.threshold ?? 10);
+    const rows = await c.withTenant(user.tenantId, async (cl) => (await cl.query(
+      "select category, sum(case when is_planned then amount * fx_rate else 0 end) as planned, sum(case when not is_planned and status = 'approved' then amount * fx_rate else 0 end) as actual from mod_finance.voyage_cost where voyage_id = $1 group by category order by category",
+      [req.params.id]
+    )).rows);
+    if (rows.length === 0) {
+      const exists = await c.withTenant(user.tenantId, async (cl) => (await cl.query("select id from mod_voyage.voyage where id = $1", [req.params.id])).rowCount);
+      if (!exists) return fail(res, 404, "voyage not found");
+    }
+    const result = costVariance(rows.map((r: any) => ({ category: String(r.category), planned: Number(r.planned), actual: Number(r.actual) })), threshold);
+    res.json({ voyageId: req.params.id, thresholdPct: threshold, ...result });
   }));
 
   router.get("/costs", wrap(async (req, res, c, user) => {

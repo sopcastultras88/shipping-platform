@@ -28,3 +28,29 @@ describe("валидация затрат", () => {
   it("валюта из трёх букв обязательна", () => expect(validateCost({ category: "port", amount: 1, currency: "US" })).toContain("currency must be ISO-4217"));
   it("корректная затрата проходит", () => expect(validateCost({ category: "port", amount: 100, currency: "USD" })).toEqual([]));
 });
+
+import { costVariance, varianceStatus } from "./logic";
+
+describe("план и факт по затратам", () => {
+  it("превышение сверх порога критично", () => expect(varianceStatus(18)).toBe("critical"));
+  it("небольшое превышение — внимание", () => expect(varianceStatus(4)).toBe("warning"));
+  it("экономия — норма", () => expect(varianceStatus(-7)).toBe("ok"));
+  it("итоги и процент считаются", () => {
+    const v = costVariance([{ category: "port", planned: 20000, actual: 22000 }, { category: "crew", planned: 5000, actual: 5000 }]);
+    expect(v.planned).toBe(25000);
+    expect(v.actual).toBe(27000);
+    expect(v.variance).toBe(2000);
+    expect(v.variancePct).toBe(8);
+    expect(v.status).toBe("warning");
+  });
+  it("разбивка показывает проблемную категорию", () => {
+    const v = costVariance([{ category: "port", planned: 10000, actual: 14000 }, { category: "fuel", planned: 60000, actual: 60000 }], 10);
+    expect(v.byCategory[0].status).toBe("critical");
+    expect(v.byCategory[1].status).toBe("ok");
+  });
+  it("без плана процент не делится на ноль", () => {
+    const v = costVariance([{ category: "other", planned: 0, actual: 500 }]);
+    expect(v.variancePct).toBe(0);
+    expect(v.status).toBe("ok");
+  });
+});

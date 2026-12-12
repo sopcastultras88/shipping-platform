@@ -15,6 +15,14 @@ interface VoyageVariance {
   status: string;
   byFuel: Array<{ fuel_type: string; plannedMt: number; consumedMt: number; variancePct: number; status: string }>;
 }
+interface CostVariance {
+  planned: number;
+  actual: number;
+  variance: number;
+  variancePct: number;
+  status: string;
+  byCategory: Array<{ category: string; planned: number; actual: number; variancePct: number; status: string }>;
+}
 interface FuelReport {
   consumption: { totals: Record<string, number>; averagePerDay: number; records: number };
   bunkering: { planned: number; received: number; difference: number; fulfilled: number };
@@ -25,6 +33,7 @@ export default function VoyageDetail({ id, onBack }: { id: string; onBack: () =>
   const [d, setD] = useState<Detail | null>(null);
   const [fuel, setFuel] = useState<FuelReport | null>(null);
   const [variance, setVariance] = useState<VoyageVariance | null>(null);
+  const [costs, setCosts] = useState<CostVariance | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -33,6 +42,7 @@ export default function VoyageDetail({ id, onBack }: { id: string; onBack: () =>
       setD(await api<Detail>("/api/modules/voyage-ops/voyages/" + id));
       setFuel(await api<FuelReport>("/api/modules/fuel-ops/report/" + id));
       setVariance(await api<VoyageVariance>("/api/modules/fuel-ops/voyages/" + id + "/variance"));
+      setCosts(await api<CostVariance>("/api/modules/finance/voyages/" + id + "/variance"));
       setError("");
     } catch (e) { setError(String(e)); }
   }, [id]);
@@ -93,6 +103,18 @@ export default function VoyageDetail({ id, onBack }: { id: string; onBack: () =>
           </div>
         </div>
       ) : <p className="muted">План расхода не задан</p>}
+      <h3>План и факт по затратам</h3>
+      {costs && costs.planned > 0 ? (
+        <div className="cards">
+          <div className="card"><span className="muted">Смета</span><strong>{costs.planned.toLocaleString("ru-RU")}</strong></div>
+          <div className="card"><span className="muted">Утверждено</span><strong>{costs.actual.toLocaleString("ru-RU")}</strong></div>
+          <div className="card">
+            <span className="muted">Отклонение</span>
+            <strong className={costs.status === "critical" ? "error" : ""}>{costs.variance > 0 ? "+" : ""}{costs.variance.toLocaleString("ru-RU")} · {costs.variancePct}%</strong>
+            <span className="muted">{costs.status === "critical" ? "выше порога" : costs.status === "warning" ? "в пределах порога" : "в норме"}</span>
+          </div>
+        </div>
+      ) : <p className="muted">Смета по рейсу не задана</p>}
       <h3>Noon reports</h3>
       <table><thead><tr><th>Время</th><th>Скорость, уз</th><th>ROB, т</th></tr></thead><tbody>
         {d.reports.map((r) => <tr key={r.id}><td className="muted">{r.reported_at}</td><td>{r.speed_kn ?? "—"}</td><td>{r.rob_mt ?? "—"}</td></tr>)}

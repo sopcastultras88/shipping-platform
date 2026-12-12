@@ -31,15 +31,24 @@ export function register(router: Router, ctx: ModuleContext): void {
       if (!voyage) return null;
       const charters = (await cl.query("select kind, rate, currency, fx_rate, voyage_id from mod_charter.charter_party where voyage_id = $1 and status <> 'cancelled'", [req.params.id])).rows;
       const costs = (await cl.query("select category, amount, currency, fx_rate from mod_finance.voyage_cost where voyage_id = $1 and status = 'approved'", [req.params.id])).rows;
-      return { voyage, charters, costs };
+      const terms = (await cl.query("select quantity, freight_basis, freight_rate, fx_rate, commission_pct from mod_voyage.voyage_terms where voyage_id = $1", [req.params.id])).rows[0];
+      return { voyage, charters, costs, terms };
     });
     if (!data) return fail(res, 404, "voyage not found");
     const asDay = (v: any) => (v ? (v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10)) : null);
     const days = voyageDays(asDay(data.voyage.planned_start), asDay(data.voyage.planned_end));
-    const revenue = data.charters.reduce((acc: number, cp: any) => {
+    let revenue = data.charters.reduce((acc: number, cp: any) => {
       const base = Number(cp.rate) * (cp.kind === "time" && days ? days : 1);
       return acc + toBase(base, Number(cp.fx_rate ?? 1));
     }, 0);
+    // Если чартер-партии нет, доход берём из коммерческих условий рейса.
+    if (data.charters.length === 0 && data.terms) {
+      const gross = data.terms.freight_basis === "per_unit"
+        ? Number(data.terms.quantity ?? 0) * Number(data.terms.freight_rate)
+        : Number(data.terms.freight_rate);
+      const net = gross * (1 - Number(data.terms.commission_pct ?? 0) / 100);
+      revenue = toBase(net, Number(data.terms.fx_rate ?? 1));
+    }
     const byCategory: Record<string, number> = {};
     const costsTotal = data.costs.reduce((acc: number, x: any) => {
       const v = toBase(Number(x.amount), Number(x.fx_rate ?? 1));

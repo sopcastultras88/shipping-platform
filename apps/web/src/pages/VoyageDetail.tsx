@@ -15,6 +15,7 @@ interface VoyageVariance {
   status: string;
   byFuel: Array<{ fuel_type: string; plannedMt: number; consumedMt: number; variancePct: number; status: string }>;
 }
+interface HistoryEvent { id: string; actor_email: string; action: string; entity_type: string; created_at: string; hash: string; }
 interface CostVariance {
   planned: number;
   actual: number;
@@ -34,6 +35,7 @@ export default function VoyageDetail({ id, onBack }: { id: string; onBack: () =>
   const [fuel, setFuel] = useState<FuelReport | null>(null);
   const [variance, setVariance] = useState<VoyageVariance | null>(null);
   const [costs, setCosts] = useState<CostVariance | null>(null);
+  const [history, setHistory] = useState<HistoryEvent[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -43,6 +45,7 @@ export default function VoyageDetail({ id, onBack }: { id: string; onBack: () =>
       setFuel(await api<FuelReport>("/api/modules/fuel-ops/report/" + id));
       setVariance(await api<VoyageVariance>("/api/modules/fuel-ops/voyages/" + id + "/variance"));
       setCosts(await api<CostVariance>("/api/modules/finance/voyages/" + id + "/variance"));
+      setHistory((await api<{ items: HistoryEvent[] }>("/api/modules/voyage-ops/voyages/" + id + "/history")).items);
       setError("");
     } catch (e) { setError(String(e)); }
   }, [id]);
@@ -115,6 +118,18 @@ export default function VoyageDetail({ id, onBack }: { id: string; onBack: () =>
           </div>
         </div>
       ) : <p className="muted">Смета по рейсу не задана</p>}
+      <h3>Журнал изменений</h3>
+      <table><thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Запись</th></tr></thead><tbody>
+        {history.map((h) => (
+          <tr key={h.id}>
+            <td className="muted">{h.created_at.slice(0, 16).replace("T", " ")}</td>
+            <td className="muted">{h.actor_email}</td>
+            <td>{h.action}</td>
+            <td className="muted" title={h.hash}>{h.hash.slice(0, 10)}…</td>
+          </tr>
+        ))}
+        {history.length === 0 && <tr><td colSpan={4} className="muted">Записей нет</td></tr>}
+      </tbody></table>
       <h3>Noon reports</h3>
       <table><thead><tr><th>Время</th><th>Скорость, уз</th><th>ROB, т</th></tr></thead><tbody>
         {d.reports.map((r) => <tr key={r.id}><td className="muted">{r.reported_at}</td><td>{r.speed_kn ?? "—"}</td><td>{r.rob_mt ?? "—"}</td></tr>)}

@@ -196,6 +196,15 @@ export function register(router: Router, ctx: ModuleContext): void {
     res.json({ ok: true });
   }));
 
+  router.get("/voyages/:id/history", wrap(async (req, res, c, user) => {
+    if (!requirePermission(res, user, "voyage.read")) return;
+    const rows = await c.withTenant(user.tenantId, async (client) => (await client.query(
+      "select a.id, a.actor_email, a.action, a.entity_type, a.created_at, a.hash, a.prev_hash from core.audit_event a left join mod_finance.voyage_cost vc on a.entity_type = 'voyage_cost' and vc.id::text = a.entity_id where (a.entity_type = 'voyage' and a.entity_id = $1) or (a.entity_type = 'voyage_cost' and vc.voyage_id::text = $1) or (a.entity_type = 'voyage_terms' and a.entity_id = $1) order by a.id desc limit 50",
+      [req.params.id]
+    )).rows);
+    res.json({ voyageId: req.params.id, items: rows });
+  }));
+
   router.get("/voyages/:id", wrap(async (req, res, c, user) => {
     if (!requirePermission(res, user, "voyage.read")) return;
     const detail = await c.withTenant(user.tenantId, async (client) => {

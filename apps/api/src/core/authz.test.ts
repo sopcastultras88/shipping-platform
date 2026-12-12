@@ -13,11 +13,13 @@ describe.skipIf(!enabled)("матрица прав", () => {
     }
   });
 
-  it("оператор рейсов пишет рейсы, но не топливо и не интеграции", async () => {
+  it("оператор рейсов пишет рейсы и суточный расход, но не интеграции", async () => {
     const u = await auth.resolve("demo", "ops@demo.shipping");
     expect(u.permissions).toContain("voyage.write");
     expect(u.permissions).toContain("fuel.read");
-    expect(u.permissions).not.toContain("fuel.write");
+    // Суточный расход топлива вносит оператор; утверждение денег — не его право.
+    expect(u.permissions).toContain("fuel.write");
+    expect(u.permissions).not.toContain("finance.approve");
     expect(u.permissions).not.toContain("core.integration.write");
     expect(u.permissions).not.toContain("core.audit.read");
   });

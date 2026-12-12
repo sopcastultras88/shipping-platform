@@ -14,6 +14,13 @@ export default function Crew() {
   const [rotations, setRotations] = useState<Rotation[]>([]);
   const [error, setError] = useState("");
   const [man, setMan] = useState({ fullName: "", rank: "", nationality: "" });
+  const [vessels, setVessels] = useState<Array<{ id: string; name: string }>>([]);
+  const [rot, setRot] = useState({ seafarerId: "", vesselId: "", signOn: "", signOff: "" });
+  useEffect(() => {
+    api<{ items: Array<{ id: string; name: string }> }>("/api/core/masterdata/vessels")
+      .then((d) => { setVessels(d.items); setRot((r) => ({ ...r, vesselId: r.vesselId || d.items[0]?.id || "" })); })
+      .catch(() => undefined);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -59,6 +66,20 @@ export default function Crew() {
         {docs.length === 0 && <tr><td colSpan={5} className="muted">Проблемных документов нет</td></tr>}
       </tbody></table>
       <h3>Ротации</h3>
+      <div className="card" style={{ margin: "12px 0" }}>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <select style={{ maxWidth: 220 }} value={rot.seafarerId} onChange={(e) => setRot({ ...rot, seafarerId: e.target.value })}>
+            <option value="">— моряк —</option>
+            {people.map((p) => <option key={p.id} value={p.id}>{p.full_name} · {p.rank}</option>)}
+          </select>
+          <select style={{ maxWidth: 200 }} value={rot.vesselId} onChange={(e) => setRot({ ...rot, vesselId: e.target.value })}>
+            {vessels.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+          <input style={{ maxWidth: 150 }} type="date" value={rot.signOn} onChange={(e) => setRot({ ...rot, signOn: e.target.value })} />
+          <input style={{ maxWidth: 150 }} type="date" value={rot.signOff} onChange={(e) => setRot({ ...rot, signOff: e.target.value })} />
+          <button className="primary" onClick={async () => { await act("/api/modules/crew/rotations", { seafarerId: rot.seafarerId, vesselId: rot.vesselId, signOn: rot.signOn, signOff: rot.signOff }); setRot({ ...rot, signOn: "", signOff: "" }); }}>Запланировать ротацию</button>
+        </div>
+      </div>
       <table><thead><tr><th>Моряк</th><th>Судно</th><th>Период</th><th>Статус</th><th></th></tr></thead><tbody>
         {rotations.map((r) => (
           <tr key={r.id}>

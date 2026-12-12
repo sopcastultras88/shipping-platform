@@ -15,6 +15,7 @@ export default function Hse() {
   const [error, setError] = useState("");
   const [vessels, setVessels] = useState<Array<{ id: string; name: string }>>([]);
   const [inc, setInc] = useState({ vesselId: "", kind: "near_miss", severity: "low", description: "", occurredAt: new Date().toISOString().slice(0, 10) });
+  const [audit, setAudit] = useState({ kind: "internal", title: "", scheduledOn: "" });
 
   const load = useCallback(async () => {
     try {
@@ -84,6 +85,16 @@ export default function Hse() {
         {items.length === 0 && <tr><td colSpan={6} className="muted">Инцидентов нет</td></tr>}
       </tbody></table>
       <h3>Аудиты</h3>
+      <div className="card" style={{ margin: "12px 0" }}>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <select style={{ maxWidth: 160 }} value={audit.kind} onChange={(e) => setAudit({ ...audit, kind: e.target.value })}>
+            <option value="internal">внутренний</option><option value="external">внешний</option><option value="class">класс</option><option value="flag">флаг</option>
+          </select>
+          <input style={{ maxWidth: 280 }} placeholder="Тема аудита" value={audit.title} onChange={(e) => setAudit({ ...audit, title: e.target.value })} />
+          <input style={{ maxWidth: 160 }} type="date" value={audit.scheduledOn} onChange={(e) => setAudit({ ...audit, scheduledOn: e.target.value })} />
+          <button className="primary" onClick={async () => { await act("/api/modules/hse/audits", { vesselId: inc.vesselId, kind: audit.kind, title: audit.title, scheduledOn: audit.scheduledOn || undefined }); setAudit({ ...audit, title: "" }); }}>Запланировать аудит</button>
+        </div>
+      </div>
       <table><thead><tr><th>Вид</th><th>Тема</th><th>Судно</th><th>Дата</th><th>Статус</th><th>Замечаний</th></tr></thead><tbody>
         {audits.map((a) => (
           <tr key={a.id}><td>{a.kind}</td><td>{a.title}</td><td className="muted">{a.vessel ?? "—"}</td>

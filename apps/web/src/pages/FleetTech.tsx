@@ -14,6 +14,8 @@ export default function FleetTech() {
   const [error, setError] = useState("");
   const [vessels, setVessels] = useState<Array<{ id: string; name: string }>>([]);
   const [wo, setWo] = useState({ vesselId: "", title: "", dueDate: "" });
+  const [mp, setMp] = useState({ title: "", intervalDays: "90", lastDone: "" });
+  const [cert, setCert] = useState({ kind: "class", number: "", expiresOn: "", authority: "" });
 
   const load = useCallback(async () => {
     try {
@@ -59,6 +61,14 @@ export default function FleetTech() {
         </div>
       )}
       <h3>Плановое ТО</h3>
+      <div className="card" style={{ margin: "12px 0" }}>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <input style={{ maxWidth: 260 }} placeholder="Работа (например, замена масла)" value={mp.title} onChange={(e) => setMp({ ...mp, title: e.target.value })} />
+          <input style={{ maxWidth: 120 }} placeholder="Интервал, дней" value={mp.intervalDays} onChange={(e) => setMp({ ...mp, intervalDays: e.target.value })} />
+          <input style={{ maxWidth: 160 }} type="date" value={mp.lastDone} onChange={(e) => setMp({ ...mp, lastDone: e.target.value })} />
+          <button className="primary" onClick={async () => { await act("/api/modules/fleet/maintenance-plans", { vesselId: wo.vesselId, title: mp.title, intervalDays: Number(mp.intervalDays), lastDone: mp.lastDone || undefined }); setMp({ ...mp, title: "" }); }}>Добавить план</button>
+        </div>
+      </div>
       <table><thead><tr><th>Работа</th><th>Судно</th><th>Каждые, дней</th><th>Следующее</th><th></th></tr></thead><tbody>
         {plans.map((p) => (
           <tr key={p.id}>
@@ -83,6 +93,17 @@ export default function FleetTech() {
         {wos.length === 0 && <tr><td colSpan={5} className="muted">Нарядов нет</td></tr>}
       </tbody></table>
       <h3>Сертификаты</h3>
+      <div className="card" style={{ margin: "12px 0" }}>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <select style={{ maxWidth: 160 }} value={cert.kind} onChange={(e) => setCert({ ...cert, kind: e.target.value })}>
+            <option value="class">класс</option><option value="safety">безопасность</option><option value="pollution">экология</option><option value="tonnage">тоннаж</option><option value="other">прочее</option>
+          </select>
+          <input style={{ maxWidth: 180 }} placeholder="Номер" value={cert.number} onChange={(e) => setCert({ ...cert, number: e.target.value })} />
+          <input style={{ maxWidth: 160 }} type="date" value={cert.expiresOn} onChange={(e) => setCert({ ...cert, expiresOn: e.target.value })} />
+          <input style={{ maxWidth: 180 }} placeholder="Кем выдан" value={cert.authority} onChange={(e) => setCert({ ...cert, authority: e.target.value })} />
+          <button className="primary" onClick={async () => { await act("/api/modules/fleet/certificates", { vesselId: wo.vesselId, kind: cert.kind, number: cert.number, expiresOn: cert.expiresOn, authority: cert.authority || undefined }); setCert({ ...cert, number: "" }); }}>Добавить сертификат</button>
+        </div>
+      </div>
       <table><thead><tr><th>Тип</th><th>Номер</th><th>Судно</th><th>Действует до</th><th>Осталось</th></tr></thead><tbody>
         {certs.map((c) => (
           <tr key={c.id}>

@@ -12,6 +12,8 @@ export default function FleetTech() {
   const [wos, setWos] = useState<Wo[]>([]);
   const [certs, setCerts] = useState<Cert[]>([]);
   const [error, setError] = useState("");
+  const [vessels, setVessels] = useState<Array<{ id: string; name: string }>>([]);
+  const [wo, setWo] = useState({ vesselId: "", title: "", dueDate: "" });
 
   const load = useCallback(async () => {
     try {
@@ -24,6 +26,11 @@ export default function FleetTech() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    api<{ items: Array<{ id: string; name: string }> }>("/api/core/masterdata/vessels")
+      .then((d) => { setVessels(d.items); setWo((w) => ({ ...w, vesselId: w.vesselId || d.items[0]?.id || "" })); })
+      .catch(() => undefined);
+  }, []);
 
   async function act(path: string, body: unknown) {
     try { await api(path, { method: "POST", body: JSON.stringify(body) }); await load(); }
@@ -33,6 +40,16 @@ export default function FleetTech() {
   return (
     <section>
       <h2>Техэксплуатация</h2>
+      <div className="card" style={{ margin: "12px 0" }}>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <select style={{ maxWidth: 200 }} value={wo.vesselId} onChange={(e) => setWo({ ...wo, vesselId: e.target.value })}>
+            {vessels.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+          <input style={{ maxWidth: 280 }} placeholder="Работа по наряду" value={wo.title} onChange={(e) => setWo({ ...wo, title: e.target.value })} />
+          <input style={{ maxWidth: 160 }} type="date" value={wo.dueDate} onChange={(e) => setWo({ ...wo, dueDate: e.target.value })} />
+          <button className="primary" onClick={async () => { await act("/api/modules/fleet/work-orders", { vesselId: wo.vesselId, title: wo.title, dueDate: wo.dueDate || undefined }); setWo({ ...wo, title: "" }); }}>Создать наряд</button>
+        </div>
+      </div>
       {error && <p className="error">{error}</p>}
       {ov && (
         <div className="cards" style={{ marginTop: 12 }}>

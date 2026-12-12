@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, getSession, setSession, type Session } from "./api";
 import Voyages from "./pages/Voyages";
 import VoyageNew from "./pages/VoyageNew";
+import Fuel from "./pages/Fuel";
 import VoyageDetail from "./pages/VoyageDetail";
 import Vessels from "./pages/Vessels";
 import Analytics from "./pages/Analytics";
@@ -33,6 +34,7 @@ const NAV = [
   { path: "/procurement", label: "Снабжение", perm: "proc.read" },
   { path: "/crew", label: "Экипаж", perm: "crew.read" },
   { path: "/charter", label: "Чартеринг", perm: "charter.read" },
+  { path: "/fuel", label: "Топливо", perm: "fuel.read" },
   { path: "/finance", label: "Финансы", perm: "finance.read" },
   { path: "/docs", label: "Документы", perm: "docs.read" },
   { path: "/port", label: "Порт", perm: "port.read" },
@@ -109,6 +111,7 @@ export default function App() {
         {route === "/procurement" && <Procurement />}
         {route === "/crew" && <Crew />}
         {route === "/charter" && <Chartering />}
+        {route === "/fuel" && <Fuel />}
         {route === "/finance" && <Finance />}
         {route === "/docs" && <Docs />}
         {route === "/port" && <Port />}

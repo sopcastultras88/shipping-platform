@@ -7,6 +7,15 @@ export default function Vessels() {
   const [selected, setSelected] = useState("");
   const [rob, setRob] = useState<Rob | null>(null);
   const [error, setError] = useState("");
+  const [nv, setNv] = useState({ name: "", imo: "", flagCountry: "", vesselType: "bulk", deadweight: "" });
+  async function createVessel() {
+    try {
+      await api("/api/core/masterdata/vessels", { method: "POST", body: JSON.stringify({ name: nv.name, imo: nv.imo, flagCountry: nv.flagCountry, vesselType: nv.vesselType, deadweight: nv.deadweight ? Number(nv.deadweight) : undefined }) });
+      setNv({ name: "", imo: "", flagCountry: "", vesselType: "bulk", deadweight: "" });
+      const d = await api<{ items: Vessel[] }>("/api/core/masterdata/vessels");
+      setItems(d.items);
+    } catch (e) { setError(String(e)); }
+  }
   useEffect(() => {
     api<{ items: Vessel[] }>("/api/core/masterdata/vessels")
       .then((d) => { setItems(d.items); if (d.items.length) setSelected(d.items[0].id); })
@@ -19,6 +28,18 @@ export default function Vessels() {
   return (
     <section>
       <h2>Флот</h2>
+      <div className="card" style={{ margin: "12px 0" }}>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <input style={{ maxWidth: 220 }} placeholder="Название судна" value={nv.name} onChange={(e) => setNv({ ...nv, name: e.target.value })} />
+          <input style={{ maxWidth: 120 }} placeholder="IMO" value={nv.imo} onChange={(e) => setNv({ ...nv, imo: e.target.value })} />
+          <input style={{ maxWidth: 120 }} placeholder="Флаг" value={nv.flagCountry} onChange={(e) => setNv({ ...nv, flagCountry: e.target.value })} />
+          <select style={{ maxWidth: 150 }} value={nv.vesselType} onChange={(e) => setNv({ ...nv, vesselType: e.target.value })}>
+            <option value="bulk">балкер</option><option value="tanker">танкер</option><option value="container">контейнеровоз</option><option value="general">генеральный</option><option value="river">речное</option>
+          </select>
+          <input style={{ maxWidth: 130 }} placeholder="Дедвейт" value={nv.deadweight} onChange={(e) => setNv({ ...nv, deadweight: e.target.value })} />
+          <button className="primary" onClick={createVessel}>Добавить судно</button>
+        </div>
+      </div>
       {error && <p className="error">{error}</p>}
       <table><thead><tr><th>Судно</th><th>IMO</th><th>Тип</th><th>Флаг</th><th>Статус</th></tr></thead><tbody>
         {items.map((v) => (

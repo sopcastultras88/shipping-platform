@@ -13,6 +13,8 @@ export default function Hse() {
   const [items, setItems] = useState<Inc[]>([]);
   const [audits, setAudits] = useState<Audit[]>([]);
   const [error, setError] = useState("");
+  const [vessels, setVessels] = useState<Array<{ id: string; name: string }>>([]);
+  const [inc, setInc] = useState({ vesselId: "", kind: "near_miss", severity: "low", description: "", occurredAt: new Date().toISOString().slice(0, 10) });
 
   const load = useCallback(async () => {
     try {
@@ -24,6 +26,11 @@ export default function Hse() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    api<{ items: Array<{ id: string; name: string }> }>("/api/core/masterdata/vessels")
+      .then((d) => { setVessels(d.items); setInc((v) => ({ ...v, vesselId: v.vesselId || d.items[0]?.id || "" })); })
+      .catch(() => undefined);
+  }, []);
 
   async function act(path: string, body: unknown) {
     try { await api(path, { method: "POST", body: JSON.stringify(body) }); await load(); }
@@ -33,6 +40,22 @@ export default function Hse() {
   return (
     <section>
       <h2>HSE / ISM</h2>
+      <div className="card" style={{ margin: "12px 0" }}>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <select style={{ maxWidth: 180 }} value={inc.vesselId} onChange={(e) => setInc({ ...inc, vesselId: e.target.value })}>
+            {vessels.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+          <select style={{ maxWidth: 150 }} value={inc.kind} onChange={(e) => setInc({ ...inc, kind: e.target.value })}>
+            {Object.keys(KIND).map((k) => <option key={k} value={k}>{KIND[k]}</option>)}
+          </select>
+          <select style={{ maxWidth: 130 }} value={inc.severity} onChange={(e) => setInc({ ...inc, severity: e.target.value })}>
+            <option value="low">низкая</option><option value="medium">средняя</option><option value="high">высокая</option><option value="critical">критичная</option>
+          </select>
+          <input style={{ maxWidth: 300 }} placeholder="Что произошло" value={inc.description} onChange={(e) => setInc({ ...inc, description: e.target.value })} />
+          <input style={{ maxWidth: 160 }} type="date" value={inc.occurredAt} onChange={(e) => setInc({ ...inc, occurredAt: e.target.value })} />
+          <button className="primary" onClick={async () => { await act("/api/modules/hse/incidents", { vesselId: inc.vesselId, kind: inc.kind, severity: inc.severity, description: inc.description, occurredAt: inc.occurredAt }); setInc({ ...inc, description: "" }); }}>Зарегистрировать</button>
+        </div>
+      </div>
       {error && <p className="error">{error}</p>}
       {ov && (
         <div className="cards" style={{ marginTop: 12 }}>

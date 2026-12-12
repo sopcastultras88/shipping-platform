@@ -13,6 +13,7 @@ export default function Crew() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [rotations, setRotations] = useState<Rotation[]>([]);
   const [error, setError] = useState("");
+  const [man, setMan] = useState({ fullName: "", rank: "", nationality: "" });
 
   const load = useCallback(async () => {
     try {
@@ -33,6 +34,14 @@ export default function Crew() {
   return (
     <section>
       <h2>Экипаж</h2>
+      <div className="card" style={{ margin: "12px 0" }}>
+        <div className="row" style={{ flexWrap: "wrap" }}>
+          <input style={{ maxWidth: 240 }} placeholder="Фамилия и имя" value={man.fullName} onChange={(e) => setMan({ ...man, fullName: e.target.value })} />
+          <input style={{ maxWidth: 200 }} placeholder="Должность" value={man.rank} onChange={(e) => setMan({ ...man, rank: e.target.value })} />
+          <input style={{ maxWidth: 160 }} placeholder="Гражданство" value={man.nationality} onChange={(e) => setMan({ ...man, nationality: e.target.value })} />
+          <button className="primary" onClick={async () => { await act("/api/modules/crew/seafarers", { fullName: man.fullName, rank: man.rank, nationality: man.nationality || undefined }); setMan({ fullName: "", rank: "", nationality: "" }); }}>Добавить моряка</button>
+        </div>
+      </div>
       {error && <p className="error">{error}</p>}
       <h3>Моряки</h3>
       <table><thead><tr><th>Имя</th><th>Должность</th><th>Гражданство</th><th>Статус</th></tr></thead><tbody>
